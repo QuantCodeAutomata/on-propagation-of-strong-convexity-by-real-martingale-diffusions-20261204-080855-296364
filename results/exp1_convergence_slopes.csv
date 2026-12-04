@@ -1,0 +1,12 @@
+model,f,source,slope
+A_euler,abs,monte_carlo,-0.8648063167093613
+A_euler,call_K1,monte_carlo,-0.9007189914298821
+A_euler,square,monte_carlo,
+A_exact,abs,monte_carlo,-0.9598141905960319
+A_exact,call_K1,monte_carlo,-0.9570770921947686
+A_exact,square,monte_carlo,
+B_euler,abs,monte_carlo,-0.8673134035394399
+B_euler,call_K1,monte_carlo,-0.9022660435826887
+B_euler,square,monte_carlo,
+A_exact,abs,deterministic_quadrature,-0.9521004882692017
+A_exact,call_K1,deterministic_quadrature,-0.9556768500647036
