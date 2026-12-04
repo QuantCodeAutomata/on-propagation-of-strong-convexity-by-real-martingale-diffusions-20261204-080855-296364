@@ -11,7 +11,7 @@ import pandas as pd
 
 from data.generate_synthetic import normal_stream
 from src import euler, models, timedep
-from src.identities import OFFSETS, SE_FLOOR, central_second_difference, shifted_starts, split_blocks
+from src.identities import OFFSETS, SE_FLOOR, central_second_difference, shifted_starts, split_blocks, truncation_allowance
 from src.stats import Moments, combine_chunks, second_difference, z_score
 
 Array = np.ndarray
@@ -129,7 +129,7 @@ def identity_rows(bag: dict[str, Moments], prefix: str, label: str, functions: t
             lhs, rhs, diff = bag[f"{prefix}:{g}:{d2_key}"], bag[f"{prefix}:{g}:rhs"], bag[f"{prefix}:{g}:{diff_key}"]
             se = np.maximum(diff.se, SE_FLOOR)
             z = z_score(diff.mean, 0.0, se)
-            trunc = np.abs(bag[f"{prefix}:{g}:d2"].mean - bag[f"{prefix}:{g}:d2r"].mean) if variant == "fd" else np.zeros_like(z)
+            trunc = truncation_allowance(bag[f"{prefix}:{g}:d2"].mean, bag[f"{prefix}:{g}:d2r"].mean, variant)
             ok = np.abs(diff.mean) <= z_threshold * se + trunc
             for i, xi in enumerate(x):
                 rows.append({"identity": label, "g": g, "variant": variant, "x": xi, "lhs": lhs.mean[i], "rhs": rhs.mean[i],

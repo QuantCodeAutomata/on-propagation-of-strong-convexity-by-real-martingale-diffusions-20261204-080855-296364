@@ -14,7 +14,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from src import models
+from src import config, models
 from src.erlang import sample_states
 from src.stats import Moments, combine_chunks, z_score
 
@@ -22,6 +22,18 @@ Array = np.ndarray
 
 OFFSETS = (-2, -1, 0, 1, 2)  # multiples of h at which the starting point is shifted
 SE_FLOOR = 1e-9  # numerical resolution of second differences (double-precision rounding amplified by 1/h^2)
+
+
+def truncation_allowance(d2_h: Array, d2_richardson: Array, variant: str) -> Array:
+    """Allowance for the deterministic finite-difference bias of a second difference.
+
+    D2_h - Richardson = a h^2 estimates the O(h^2) bias a h^2 of ``fd``. The O(h^4) remainder b h^4 of the
+    ``richardson`` variant is bounded by the same quantity times (2h)^2, the ratio of consecutive error terms
+    of the Taylor expansion for the step 2h that the combination uses (heuristic scale, checked on the
+    closed-form case sigma = 1 in the tests).
+    """
+    gap = np.abs(d2_h - d2_richardson)
+    return gap if variant == "fd" else (2.0 * config.FD_STEP) ** 2 * gap
 
 
 def shifted_starts(x: Array, h: float) -> Array:
@@ -103,7 +115,7 @@ def identity_table(
 
     Identities: ``eq18`` (clock t), ``eq15`` and ``eq13`` (clock Exp(lambda)); variants ``fd`` (central
     difference with step h) and ``richardson`` (O(h^4) combination of steps h and 2h). ``ok`` means
-    |diff| <= z_threshold se + trunc, where trunc estimates the O(h^2) bias of the ``fd`` variant (zero otherwise).
+    |diff| <= z_threshold se + trunc, where trunc is the finite-difference bias allowance of ``truncation_allowance``.
     """
     n_t = len(times)
     rows = []
@@ -122,7 +134,7 @@ def identity_table(
                     se_eff = np.maximum(diff_se, SE_FLOOR)
                     z = z_score(diff_m, 0.0, se_eff)
                     # the step-h difference has an O(h^2) bias, estimated by its distance to the O(h^4) combination
-                    trunc = np.abs(bag[f"{g}:d2"].mean[c] - bag[f"{g}:d2r"].mean[c]) if variant == "fd" else 0.0
+                    trunc = truncation_allowance(bag[f"{g}:d2"].mean[c], bag[f"{g}:d2r"].mean[c], variant)
                     ok = np.abs(diff_m) <= z_threshold * se_eff + trunc
                     for i, xi in enumerate(x):
                         rows.append(
